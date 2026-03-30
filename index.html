@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Katalon Google Ads — Keyword & Search Term Report (90 Days)</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --green:  #10b981; --green-bg: #d1fae5;
+    --yellow: #f59e0b; --yellow-bg: #fef3c7;
+    --red:    #ef4444; --red-bg:   #fee2e2;
+    --blue:   #3b82f6; --blue-bg:  #dbeafe;
+    --gray:   #6b7280; --gray-bg:  #f3f4f6;
+    --dark:   #111827;
+    --card:   #ffffff;
+    --border: #e5e7eb;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.05);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f9fafb; color: var(--dark); font-size: 14px; line-height: 1.5; }
+
+  /* Layout */
+  .page { max-width: 1280px; margin: 0 auto; padding: 32px 24px; }
+  .header { margin-bottom: 32px; }
+  .header h1 { font-size: 24px; font-weight: 700; color: var(--dark); }
+  .header .meta { color: var(--gray); margin-top: 6px; font-size: 13px; }
+  .header .meta span { margin-right: 16px; }
+  .section { margin-bottom: 40px; }
+  .section-title { font-size: 16px; font-weight: 700; color: var(--dark); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
+
+  /* KPI Cards */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; margin-bottom: 12px; }
+  .kpi { background: var(--card); border-radius: var(--radius); padding: 16px; border: 1px solid var(--border); box-shadow: var(--shadow); }
+  .kpi .label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: var(--gray); margin-bottom: 6px; }
+  .kpi .value { font-size: 22px; font-weight: 700; color: var(--dark); }
+  .kpi .sub { font-size: 11px; color: var(--gray); margin-top: 4px; }
+  .kpi.pass  { border-top: 3px solid var(--green); }
+  .kpi.warn  { border-top: 3px solid var(--yellow); }
+  .kpi.fail  { border-top: 3px solid var(--red); }
+  .kpi.neutral { border-top: 3px solid var(--blue); }
+
+  /* Badge */
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; }
+  .badge-pass   { background: var(--green-bg);  color: #065f46; }
+  .badge-warn   { background: var(--yellow-bg); color: #92400e; }
+  .badge-fail   { background: var(--red-bg);    color: #991b1b; }
+  .badge-neutral{ background: var(--blue-bg);   color: #1e40af; }
+
+  /* Chart grid */
+  .chart-grid { display: grid; gap: 20px; }
+  .chart-grid-2 { grid-template-columns: 1fr 1fr; }
+  .chart-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .chart-grid-half { grid-template-columns: 2fr 3fr; }
+  .chart-card { background: var(--card); border-radius: var(--radius); padding: 20px; border: 1px solid var(--border); box-shadow: var(--shadow); }
+  .chart-card h3 { font-size: 13px; font-weight: 700; color: var(--dark); margin-bottom: 16px; }
+  .chart-card canvas { max-height: 280px; }
+
+  /* Table */
+  .table-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); overflow: hidden; }
+  .table-card h3 { font-size: 13px; font-weight: 700; padding: 16px 20px 12px; border-bottom: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: #f9fafb; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; color: var(--gray); padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 9px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f9fafb; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .bold { font-weight: 700; }
+  .green { color: #065f46; font-weight: 600; }
+  .red   { color: #991b1b; font-weight: 600; }
+  .yellow{ color: #92400e; font-weight: 600; }
+
+  /* Progress bar */
+  .bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .bar-track { flex: 1; height: 6px; background: var(--border); border-radius: 9999px; overflow: hidden; min-width: 60px; }
+  .bar-fill  { height: 100%; border-radius: 9999px; }
+
+  /* Alert box */
+  .alert { border-radius: var(--radius); padding: 14px 18px; margin-bottom: 12px; border-left: 4px solid; }
+  .alert-red    { background: var(--red-bg);    border-color: var(--red);    color: #7f1d1d; }
+  .alert-yellow { background: var(--yellow-bg); border-color: var(--yellow); color: #78350f; }
+  .alert-green  { background: var(--green-bg);  border-color: var(--green);  color: #064e3b; }
+  .alert strong { display: block; font-size: 13px; margin-bottom: 4px; }
+  .alert p  { font-size: 12px; }
+
+  /* Action table */
+  .action-section { margin-bottom: 20px; }
+  .action-section h4 { font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+
+  @media (max-width: 768px) {
+    .chart-grid-2, .chart-grid-3, .chart-grid-half { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>Keyword Performance &amp; Search Term Report</h1>
+    <div class="meta">
+      <span>📅 Dec 30, 2025 – Mar 30, 2026 (90 days)</span>
+      <span>🏢 Katalon – IN (4390546474)</span>
+      <span>📊 257 keywords · 200 search terms · 28 campaigns</span>
+      <span style="color:#6b7280">Generated: Mar 30, 2026</span>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="section">
+    <div class="kpi-grid">
+      <div class="kpi neutral"><div class="label">Total Spend</div><div class="value">$95,079</div><div class="sub">Search keywords</div></div>
+      <div class="kpi neutral"><div class="label">Impressions</div><div class="value">726K</div><div class="sub">All keywords</div></div>
+      <div class="kpi neutral"><div class="label">Clicks</div><div class="value">66,353</div><div class="sub">All keywords</div></div>
+      <div class="kpi pass"><div class="label">CTR</div><div class="value">9.14%</div><div class="sub">✅ Benchmark ≥6.66%</div></div>
+      <div class="kpi pass"><div class="label">CPC</div><div class="value">$1.43</div><div class="sub">✅ Benchmark ≤$4.26</div></div>
+      <div class="kpi neutral"><div class="label">Conversions</div><div class="value">1,258</div><div class="sub">90-day total</div></div>
+      <div class="kpi neutral"><div class="label">CPA</div><div class="value">$75.60</div><div class="sub">Overall average</div></div>
+      <div class="kpi warn"><div class="label">Avg QS</div><div class="value">5.6/10</div><div class="sub">⚠️ Benchmark ≥7</div></div>
+      <div class="kpi fail"><div class="label">QS &lt; 5</div><div class="value">41.5%</div><div class="sub">🔴 131 of 316 kws</div></div>
+      <div class="kpi fail"><div class="label">Wasted Spend</div><div class="value">$18,103</div><div class="sub">🔴 Zero-conv kws</div></div>
+    </div>
+  </div>
+
+  <!-- Charts Row 1: QS + Campaign Spend -->
+  <div class="section">
+    <div class="section-title">📊 Quality Score &amp; Campaign Overview</div>
+    <div class="chart-grid chart-grid-half">
+
+      <div class="chart-card">
+        <h3>Quality Score Distribution (316 Keywords)</h3>
+        <canvas id="qsChart"></canvas>
+      </div>
+
+      <div class="chart-card">
+        <h3>Top 15 Campaigns — Spend vs CPA (90 days)</h3>
+        <canvas id="campChart"></canvas>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Charts Row 2: IS + Wasted Spend -->
+  <div class="section">
+    <div class="section-title">📡 Impression Share &amp; Wasted Spend</div>
+    <div class="chart-grid chart-grid-2">
+
+      <div class="chart-card">
+        <h3>Brand Campaign Impression Share Breakdown</h3>
+        <canvas id="isChart"></canvas>
+      </div>
+
+      <div class="chart-card">
+        <h3>Top Wasted Spend — Zero-Conversion Search Terms ($)</h3>
+        <canvas id="wastedChart"></canvas>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Charts Row 3: Top kw by spend + converting terms -->
+  <div class="section">
+    <div class="section-title">🔑 Keyword Performance</div>
+    <div class="chart-grid chart-grid-2">
+
+      <div class="chart-card">
+        <h3>Top 12 Keywords by Spend</h3>
+        <canvas id="kwSpendChart"></canvas>
+      </div>
+
+      <div class="chart-card">
+        <h3>Top Converting Search Terms — Conv &amp; CPA</h3>
+        <canvas id="convChart"></canvas>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Top Keywords Table -->
+  <div class="section">
+    <div class="section-title">📋 Top 30 Keywords by Spend</div>
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Keyword</th>
+            <th>Match</th>
+            <th class="num">Impressions</th>
+            <th class="num">Clicks</th>
+            <th class="num">CTR</th>
+            <th class="num">CPC</th>
+            <th class="num">Spend</th>
+            <th class="num">Conv</th>
+            <th class="num">CPA</th>
+            <th class="num">IS%</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="kwTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Campaign Performance Table -->
+  <div class="section">
+    <div class="section-title">📂 Campaign Performance Breakdown</div>
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Campaign</th>
+            <th class="num">KWs</th>
+            <th class="num">Impressions</th>
+            <th class="num">Clicks</th>
+            <th class="num">CTR</th>
+            <th class="num">CPC</th>
+            <th class="num">Spend</th>
+            <th class="num">Conv</th>
+            <th class="num">CPA</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody id="campTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Wasted Spend Table -->
+  <div class="section">
+    <div class="section-title">🚨 Wasted Spend — Zero-Conversion Search Terms (Top 20)</div>
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Search Term</th>
+            <th class="num">Spend</th>
+            <th class="num">Clicks</th>
+            <th class="num">CTR</th>
+            <th>Status</th>
+            <th>Campaign</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="wastedTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Impression Share Table -->
+  <div class="section">
+    <div class="section-title">📡 Impression Share by Search Campaign</div>
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Campaign</th>
+            <th class="num">IS%</th>
+            <th>IS Bar</th>
+            <th class="num">Abs Top IS%</th>
+            <th class="num">Budget Lost%</th>
+            <th class="num">Rank Lost%</th>
+            <th class="num">CPA</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="isTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Action Plan -->
+  <div class="section">
+    <div class="section-title">✅ Action Plan</div>
+
+    <div class="action-section">
+      <h4>🔴 Immediate — This Week</h4>
+      <div class="alert alert-red">
+        <strong>Pause "browserstack" PHRASE in AMER_Search_Competitors_BrowserStack</strong>
+        <p>$2,483 spent, 0 conversions, QS 1. Save ~$830/month with zero conv loss.</p>
+      </div>
+      <div class="alert alert-red">
+        <strong>Pause entire AMER_Search_Competitors_BrowserStack campaign</strong>
+        <p>$3,973 spent in 90 days, 0 conversions, IS only 10%. No path to conversion with current creatives.</p>
+      </div>
+      <div class="alert alert-red">
+        <strong>Add "postman api" as negative in EUR_Search_Brand_Competitors + AMER</strong>
+        <p>$1,537 spent, 0 conversions. Navigational intent — users want Postman, not Katalon.</p>
+      </div>
+      <div class="alert alert-red">
+        <strong>Add "testrail" as negative in US_Search_CompetitiveReplacement_CatchAll_2026</strong>
+        <p>$994 spent, 0 conversions, status ADDED. Pure competitor brand navigation.</p>
+      </div>
+      <div class="alert alert-red">
+        <strong>Add "katalon recorder" [EXACT] to IN_Search_Brand_Katalon_Phrase</strong>
+        <p>Status NONE capturing 11 conversions at $30.46 CPA. Protect this traffic with an explicit keyword.</p>
+      </div>
+      <div class="alert alert-red">
+        <strong>Add "user testing website" as negative in WebTesting acquisition campaigns</strong>
+        <p>$309 spent, 541 clicks, 0 conversions. Informational intent targeting UserTesting.com.</p>
+      </div>
+    </div>
+
+    <div class="action-section">
+      <h4>🟡 This Month</h4>
+      <div class="alert alert-yellow">
+        <strong>Rewrite ad copy for all QS 1–3 keywords across competitor + APAC/APMEA campaigns</strong>
+        <p>131 keywords at QS &lt;5 — all showing BELOW_AVERAGE on creative, LP, and CTR. QS fix from 4→7 reduces CPC ~35%.</p>
+      </div>
+      <div class="alert alert-yellow">
+        <strong>Create "Katalon vs BrowserStack" comparison landing page</strong>
+        <p>EUR_Search_Brand_Competitors: $5,013 spend, $1,253 CPA. Landing page QS is BELOW_AVERAGE on every competitor keyword.</p>
+      </div>
+      <div class="alert alert-yellow">
+        <strong>Increase daily budget for ID_Search_Brand and PH_MY_Search_Brand</strong>
+        <p>ID: IS 55%, budget lost 32.8%, CPA $38. PH/MY: IS 53%, budget lost 36%, CPA $87. Both leaving money on table.</p>
+      </div>
+      <div class="alert alert-yellow">
+        <strong>Switch US_Search_Brand_Exact to Target Impression Share (Abs Top 70%)</strong>
+        <p>Current Abs Top IS only 31.7% on US brand. For brand terms, should be &gt;70%.</p>
+      </div>
+      <div class="alert alert-yellow">
+        <strong>Rebuild APAC_Search_NonBrand_QE ad copy — IS 22%, CPA $479</strong>
+        <p>72.3% IS lost to rank (QS root cause). Budget increases won't help until QS improves.</p>
+      </div>
+    </div>
+
+    <div class="action-section">
+      <h4>🟢 Next Quarter</h4>
+      <div class="alert alert-green">
+        <strong>Expand download-intent keywords in IN_Search_Brand_KatalonStudio_Exact</strong>
+        <p>"katalon studio download" ($8.18 CPA), "download katalon studio" ($3.59 CPA), "katalon download" ($4.66 CPA) — cheapest conversions in the account. Scale with budget.</p>
+      </div>
+      <div class="alert alert-green">
+        <strong>Implement shared negative keyword lists account-wide</strong>
+        <p>Competitor brand terms (browserstack, postman, testrail, saucelabs) leaking across multiple campaigns. A shared list prevents systematic waste.</p>
+      </div>
+      <div class="alert alert-green">
+        <strong>A/B test dedicated landing pages for non-brand acquisition (QS LP fix)</strong>
+        <p>APMEA/APAC non-brand: LP QS BELOW_AVERAGE across 50+ keywords. Page-level relevance improvement is the lever.</p>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end .page -->
+
+<script>
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+
+const qs_data = {
+  labels: ['QS 1','QS 2','QS 3','QS 4','QS 5','QS 6','QS 7','QS 8','QS 9','QS 10'],
+  counts: [28, 32, 55, 16, 41, 18, 14, 21, 29, 62],
+  colors: ['#ef4444','#ef4444','#ef4444','#ef4444','#f59e0b','#f59e0b','#10b981','#10b981','#10b981','#10b981']
+};
+
+const camp_data = {
+  labels: ['IN_Brand_KatalonStudio_Exact','IN_Brand_Katalon_Exact','ID_Search_Brand','IN_Acquisition_MobileTesting_Phrase','IN_Brand_Katalon_Phrase','IN_Brand_KatalonStudio_Phrase','US_Brand_Exact','PH_MY_Brand','EMEA_Brand','IN_FreeTrial2025','IN_Competitors_BrowserStack','APMEA_Acquisition_WebTesting_Phrase','EUR_Brand_02','APAC_NonBrand_QE','EUR_Brand_Competitors'],
+  spend:  [3627, 2678, 4592, 1817, 1837, 1946, 6927, 4512, 4518, 8183, 4590, 2692, 3630, 4514, 5013],
+  cpa:    [8.1,  25,   37.8, 61.8, 35.3, 28.2, 76,   86.8, 189,  138,  151,  194.6, 156.8, 479, 1253],
+  conv:   [447.7,105.3,121.7,29.4, 52,   69,   91,   52,   23.8, 59.2, 30.3, 13.8, 23.2, 9.4, 4]
+};
+
+const is_data = {
+  labels: ['IN_KatalonStudio_Exact','CEE_Brand','CA_Brand','IN_Katalon_Exact','US_Brand','EMEA_Brand','ID_Brand','PH_MY_Brand','IN_KatalonStudio_Phrase','IN_Katalon_Phrase','EUR_Brand_02'],
+  is:     [97.8, 98.1, 86.9, 90.1, 83.7, 60.5, 55.1, 53.4, 67.6, 55.1, 51.6],
+  rank:   [2.2,  1.9,  6.6,  3.4,  16.3, 24.4, 12.1, 10.7, 32.4, 30.2, 27.1],
+  budget: [0,    0,    6.5,  6.5,  0,    15.1, 32.8, 36.0, 0,    14.7, 21.2]
+};
+
+const wasted_data = {
+  labels: ['browserstack\n(AMER Comp)','testrail\n(US Comp)','postman\n(EUR Comp)','browser stack\n(AMER Comp)','browserstack\nalternatives (EUR)','testrail\n(IN Comp)','user testing\n(APMEA)','saucelabs com\n(US Comp)','postman\n(AMER Comp)','user testing\nwebsite (IN)'],
+  spend:  [2359, 994, 672, 570, 526, 477, 376, 335, 314, 309]
+};
+
+const kw_spend = {
+  labels: ['katalon studio [E]','katalon [E]','katalon [P]','browser stack [P]','sauce labs [P]','katalon studio [P]','testing tools... [P]','user testing [E]','browserstack [P]','auto testing tools [P]','api tool [P]','bs alternative [P]'],
+  spend:  [9346, 8628, 5700, 4930, 3224, 3113, 2757, 2577, 2483, 2106, 2045, 1859],
+  conv:   [404.7, 120.2, 130.5, 24.3, 10, 39.4, 28.3, 19, 0, 4.3, 8, 1],
+};
+
+const conv_terms = {
+  labels: ['katalon studio\n(IN Brand)','katalon\n(IN Brand)','katalon studio\ndownload (IN)','katalon studio\n(US Brand)','katalon\n(ID Brand)','download katalon\nstudio (IN)','user testing\n(IN Acq)','katalon download\n(IN Brand)','katalon\n(PH/MY)','browserstack\n(IN Comp)'],
+  conv:   [299.3, 84.8, 82.4, 44.5, 42.9, 21.5, 19, 18.6, 18.5, 17.3],
+  cpa:    [8.08, 22.64, 5.06, 44.33, 36.20, 3.59, 117.62, 4.66, 69.83, 156.68]
+};
+
+// ─── CHARTS ───────────────────────────────────────────────────────────────────
+
+// QS Distribution
+new Chart(document.getElementById('qsChart'), {
+  type: 'bar',
+  data: {
+    labels: qs_data.labels,
+    datasets: [{
+      label: 'Keywords',
+      data: qs_data.counts,
+      backgroundColor: qs_data.colors,
+      borderRadius: 4,
+      borderSkipped: false
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.raw} keywords` } }
+    },
+    scales: {
+      y: { grid: { color: '#f0f0f0' }, ticks: { font: { size: 11 } } },
+      x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+    }
+  }
+});
+
+// Campaign bubble chart (spend vs CPA, size = conv)
+new Chart(document.getElementById('campChart'), {
+  type: 'bubble',
+  data: {
+    datasets: camp_data.labels.map((label, i) => ({
+      label,
+      data: [{ x: camp_data.spend[i], y: camp_data.cpa[i], r: Math.max(4, Math.sqrt(camp_data.conv[i]) * 2) }],
+      backgroundColor: camp_data.cpa[i] > 300 ? 'rgba(239,68,68,.65)' : camp_data.cpa[i] > 100 ? 'rgba(245,158,11,.65)' : 'rgba(16,185,129,.65)',
+      borderColor: camp_data.cpa[i] > 300 ? '#ef4444' : camp_data.cpa[i] > 100 ? '#f59e0b' : '#10b981',
+      borderWidth: 1.5
+    }))
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => [`${ctx.dataset.label}`, `Spend: $${ctx.raw.x.toLocaleString()}`, `CPA: $${ctx.raw.y}`, `Conv: ${camp_data.conv[camp_data.labels.indexOf(ctx.dataset.label)].toFixed(1)}`] } }
+    },
+    scales: {
+      x: { title: { display: true, text: 'Spend ($)', font: { size: 11 } }, grid: { color: '#f0f0f0' }, ticks: { font: { size: 10 } } },
+      y: { title: { display: true, text: 'CPA ($)', font: { size: 11 } }, grid: { color: '#f0f0f0' }, ticks: { font: { size: 10 } } }
+    }
+  }
+});
+
+// IS stacked bar
+new Chart(document.getElementById('isChart'), {
+  type: 'bar',
+  data: {
+    labels: is_data.labels,
+    datasets: [
+      { label: 'Impression Share', data: is_data.is,     backgroundColor: '#10b981', borderRadius: 0 },
+      { label: 'Lost (Rank)',      data: is_data.rank,   backgroundColor: '#ef4444', borderRadius: 0 },
+      { label: 'Lost (Budget)',    data: is_data.budget, backgroundColor: '#f59e0b', borderRadius: 0 },
+    ]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: {
+      legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 12 } },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw.toFixed(1)}%` } }
+    },
+    scales: {
+      x: { stacked: true, max: 100, ticks: { callback: v => v+'%', font: { size: 10 } }, grid: { color: '#f0f0f0' } },
+      y: { stacked: true, ticks: { font: { size: 10 } }, grid: { display: false } }
+    }
+  }
+});
+
+// Wasted spend horizontal bar
+new Chart(document.getElementById('wastedChart'), {
+  type: 'bar',
+  data: {
+    labels: wasted_data.labels,
+    datasets: [{
+      label: 'Wasted Spend ($)',
+      data: wasted_data.spend,
+      backgroundColor: 'rgba(239,68,68,.75)',
+      borderColor: '#ef4444',
+      borderWidth: 1,
+      borderRadius: 4
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` $${ctx.raw.toLocaleString()} wasted` } }
+    },
+    scales: {
+      x: { grid: { color: '#f0f0f0' }, ticks: { callback: v => '$'+v.toLocaleString(), font: { size: 10 } } },
+      y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+    }
+  }
+});
+
+// KW Spend bar + line
+new Chart(document.getElementById('kwSpendChart'), {
+  type: 'bar',
+  data: {
+    labels: kw_spend.labels,
+    datasets: [
+      {
+        label: 'Spend ($)',
+        data: kw_spend.spend,
+        backgroundColor: kw_spend.conv.map(c => c === 0 ? 'rgba(239,68,68,.7)' : 'rgba(59,130,246,.7)'),
+        borderRadius: 4,
+        yAxisID: 'y'
+      },
+      {
+        label: 'Conversions',
+        data: kw_spend.conv,
+        type: 'line',
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16,185,129,.1)',
+        pointBackgroundColor: '#10b981',
+        pointRadius: 4,
+        borderWidth: 2,
+        tension: 0.3,
+        yAxisID: 'y1'
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 12 } }
+    },
+    scales: {
+      y:  { grid: { color: '#f0f0f0' }, ticks: { callback: v => '$'+v.toLocaleString(), font: { size: 10 } } },
+      y1: { position: 'right', grid: { display: false }, ticks: { font: { size: 10 } } },
+      x:  { grid: { display: false }, ticks: { font: { size: 9 }, maxRotation: 35 } }
+    }
+  }
+});
+
+// Converting search terms — grouped bar
+new Chart(document.getElementById('convChart'), {
+  type: 'bar',
+  data: {
+    labels: conv_terms.labels,
+    datasets: [
+      {
+        label: 'Conversions',
+        data: conv_terms.conv,
+        backgroundColor: 'rgba(16,185,129,.75)',
+        borderRadius: 4,
+        yAxisID: 'y'
+      },
+      {
+        label: 'CPA ($)',
+        data: conv_terms.cpa,
+        backgroundColor: 'rgba(59,130,246,.65)',
+        borderRadius: 4,
+        yAxisID: 'y1'
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 12 } }
+    },
+    scales: {
+      y:  { grid: { color: '#f0f0f0' }, ticks: { font: { size: 10 } }, title: { display: true, text: 'Conv', font: { size: 10 } } },
+      y1: { position: 'right', grid: { display: false }, ticks: { callback: v => '$'+v, font: { size: 10 } }, title: { display: true, text: 'CPA', font: { size: 10 } } },
+      x:  { grid: { display: false }, ticks: { font: { size: 9 }, maxRotation: 30 } }
+    }
+  }
+});
+
+// ─── TABLES ───────────────────────────────────────────────────────────────────
+
+const kwRows = [
+  ['katalon studio','EXACT',23470,6514,27.8,1.43,9346,404.7,23,'87%','pass'],
+  ['katalon','EXACT',21318,5073,23.8,1.70,8628,120.2,72,'86%','pass'],
+  ['katalon','PHRASE',22325,4189,18.8,1.36,5700,130.5,44,'53%','pass'],
+  ['browser stack','PHRASE',57385,2006,3.5,2.46,4930,24.3,203,'19%','warn'],
+  ['sauce labs','PHRASE',24117,1374,5.7,2.35,3224,10.0,322,'27%','fail'],
+  ['katalon studio','PHRASE',8178,1335,16.3,2.33,3113,39.4,79,'59%','pass'],
+  ['testing tools in software testing','PHRASE',67009,3171,4.7,0.87,2757,28.3,97,'12%','warn'],
+  ['user testing','EXACT',21251,4123,19.4,0.63,2577,19.0,136,'37%','warn'],
+  ['browserstack','PHRASE',7361,1006,13.7,2.47,2483,0,'—','10%','fail'],
+  ['automated testing tools','PHRASE',21338,966,4.5,2.18,2106,4.3,486,'22%','fail'],
+  ['api tool','PHRASE',30193,2190,7.3,0.93,2045,8.0,256,'11%','warn'],
+  ['browserstack alternative','PHRASE',3006,289,9.6,6.43,1859,1.0,1859,'37%','fail'],
+  ['katalon automation','PHRASE',3595,539,15.0,3.39,1828,12.7,144,'53%','warn'],
+  ['postman api','PHRASE',7031,188,2.7,8.17,1537,0,'—','13%','fail'],
+  ['testsigma','EXACT',7870,662,8.4,2.26,1497,6.0,251,'58%','warn'],
+  ['accelq','PHRASE',9998,440,4.4,2.67,1176,3.0,392,'23%','warn'],
+  ['latest automation tools for testing','EXACT',9132,394,4.3,2.95,1162,3.0,387,'57%','warn'],
+  ['browserstack free trial','PHRASE',710,64,9.0,18.09,1158,2.0,579,'65%','fail'],
+  ['automated website testing tools','PHRASE',23215,1091,4.7,1.06,1155,6.4,180,'13%','warn'],
+  ['automated software testing','PHRASE',32388,1490,4.6,0.76,1126,3.5,321,'10%','fail'],
+  ['katalon automation tool','PHRASE',8283,954,11.5,0.99,941,29.0,32,'84%','pass'],
+  ['browserstack alternative free','PHRASE',884,162,18.3,5.50,891,4.0,220,'72%','warn'],
+  ['testrail','EXACT',10114,425,4.2,2.08,884,1.0,884,'36%','fail'],
+  ['katalon ai','PHRASE',1031,223,21.6,3.64,811,6.8,120,'70%','warn'],
+  ['katalon studio download','EXACT',3031,1160,38.3,0.61,707,86.4,8,'97%','pass'],
+  ['testrail','PHRASE',766,282,36.8,2.51,707,0,'—','10%','fail'],
+  ['software testing tools','PHRASE',7903,429,5.4,1.69,726,2.0,363,'20%','warn'],
+  ['best software testing automation tools','PHRASE',16619,953,5.7,1.02,970,4.3,224,'32%','warn'],
+  ['katalon studio features','PHRASE',5543,570,10.3,2.01,1146,0,'—','—','fail'],
+  ['katalon testing','EXACT',576,120,20.8,1.42,170,0,'—','—','fail'],
+];
+
+const tbody = document.getElementById('kwTableBody');
+kwRows.forEach(r => {
+  const [kw,match,impr,clicks,ctr,cpc,spend,conv,cpa,is,status] = r;
+  const statusIcon = status === 'pass' ? '✅' : status === 'warn' ? '⚠️' : '🔴';
+  const cpaClass = typeof cpa === 'number' ? (cpa < 50 ? 'green' : cpa > 300 ? 'red' : '') : '';
+  tbody.innerHTML += `<tr>
+    <td class="bold">${kw}</td>
+    <td><span class="badge ${status === 'pass' ? 'badge-neutral' : 'badge-neutral'}">${match}</span></td>
+    <td class="num">${impr.toLocaleString()}</td>
+    <td class="num">${clicks.toLocaleString()}</td>
+    <td class="num">${ctr}%</td>
+    <td class="num">$${cpc}</td>
+    <td class="num bold">$${spend.toLocaleString()}</td>
+    <td class="num">${conv}</td>
+    <td class="num ${cpaClass}">${typeof cpa === 'number' ? '$'+cpa.toLocaleString() : cpa}</td>
+    <td class="num">${is}</td>
+    <td>${statusIcon}</td>
+  </tr>`;
+});
+
+const campRows = [
+  ['IN_Search_Campaign_FreeTrial2025',17,168925,9205,5.4,0.89,8183,59.2,138,'⚠️ Rank lost 66%'],
+  ['US_Search_Brand_Exact',34,14147,3658,25.9,1.89,6927,91.0,76,'✅ IS 83.7%'],
+  ['EUR_Search_Brand_Competitors',15,7278,400,5.5,12.53,5013,4.0,1253,'🔴 CPA catastrophic'],
+  ['ID_Search_Brand',15,14660,3861,26.3,1.19,4592,121.7,38,'✅ Strong'],
+  ['IN_Search_Competitors_BrowserStack',10,59413,2037,3.4,2.25,4590,30.3,151,'⚠️ IS 29%'],
+  ['EMEA_Search_Brand',5,5048,1297,25.7,3.48,4518,23.8,189,'⚠️ IS 60.5%'],
+  ['APAC_Search_NonBrand_QE',10,45629,2226,4.9,2.03,4514,9.4,479,'🔴 CPA $479'],
+  ['PH_MY_Search_Brand',15,7508,1758,23.4,2.57,4512,52.0,87,'⚠️ Budget limited 36%'],
+  ['CA_Search_Brand_Exact',32,2189,610,27.9,7.13,4347,13.0,334,'⚠️ IS 86.9% high CPA'],
+  ['AMER_Search_Competitors_BrowserStack',10,11758,1404,11.9,2.83,3973,0,'—','🔴 Zero conv — pause'],
+  ['IN_Search_CompetitiveReplacement',16,36071,2062,5.7,1.92,3967,18.0,221,'⚠️ Moderate'],
+  ['APMEA_Acquisition_WebTesting_Exact',24,11729,1163,9.9,3.14,3651,4.3,859,'🔴 CPA $859'],
+  ['EUR_Search_Brand_02',9,4802,954,19.9,3.81,3630,23.2,157,'⚠️ Budget lost 21%'],
+  ['IN_Brand_KatalonStudio_Exact',10,22168,5962,26.9,0.61,3627,447.7,8,'✅ IS 97.8% — BEST'],
+  ['IN_Acquisition_WebTesting_Exact',26,40563,5520,13.6,0.65,3598,28.0,128,'⚠️ Rank lost 54%'],
+  ['US_Search_CompetitiveReplacement_2026',8,18352,1171,6.4,3.04,3560,4.0,890,'🔴 CPA $890'],
+  ['IN_Brand_Katalon_Exact',15,14097,3370,23.9,0.79,2678,105.3,25,'✅ IS 90.1%'],
+  ['IN_Brand_KatalonStudio_Phrase',9,16790,2108,12.6,0.92,1947,69.0,28,'✅ IS 67.6%'],
+  ['IN_Brand_Katalon_Phrase',11,12653,1740,13.8,1.06,1838,52.0,35,'✅ IS 55.1%'],
+  ['IN_Acquisition_MobileTesting_Phrase',19,23881,2824,11.8,0.64,1817,29.4,62,'✅ Reasonable CPA'],
+];
+
+const ctBody = document.getElementById('campTableBody');
+campRows.forEach(r => {
+  const [camp,kws,impr,clicks,ctr,cpc,spend,conv,cpa,notes] = r;
+  const cpaClass = typeof cpa === 'number' ? (cpa < 50 ? 'green bold' : cpa > 300 ? 'red bold' : '') : 'red bold';
+  ctBody.innerHTML += `<tr>
+    <td class="bold" style="max-width:240px;word-break:break-all">${camp}</td>
+    <td class="num">${kws}</td>
+    <td class="num">${impr.toLocaleString()}</td>
+    <td class="num">${clicks.toLocaleString()}</td>
+    <td class="num">${ctr}%</td>
+    <td class="num">$${cpc}</td>
+    <td class="num bold">$${spend.toLocaleString()}</td>
+    <td class="num">${conv}</td>
+    <td class="num ${cpaClass}">${typeof cpa === 'number' ? '$'+cpa : cpa}</td>
+    <td style="font-size:12px">${notes}</td>
+  </tr>`;
+});
+
+const wastedRows = [
+  ['browserstack','$2,359',958,'14.2%','ADDED','AMER_Search_Competitors_BrowserStack','Pause keyword'],
+  ['testrail','$994',400,'16.6%','ADDED','US_Search_CompetitiveReplacement','Add as negative'],
+  ['postman','$672',73,'3.5%','NONE','EUR_Search_Brand_Competitors','Add as negative'],
+  ['browser stack','$570',217,'11.6%','ADDED','AMER_Search_Competitors_BrowserStack','Pause campaign'],
+  ['browserstack alternatives','$526',54,'9.1%','NONE','EUR_Search_Brand_Competitors','Add as negative'],
+  ['testrail','$477',235,'3.7%','ADDED','IN_Search_CompetitiveReplacement','Add as negative'],
+  ['user testing','$376',306,'9.6%','NONE','APMEA_Acquisition_WebTesting','Add as negative'],
+  ['saucelabs com','$335',122,'9.5%','NONE','US_Search_CompetitiveReplacement','Add as negative'],
+  ['postman','$314',33,'1.3%','NONE','AMER_Search_Brand_Competitors','Add as negative'],
+  ['user testing website','$309',541,'20.4%','NONE','IN_Acquisition_WebTesting','Add as negative'],
+  ['automation testing tools','$298',42,'6.5%','NONE','APMEA_Acquisition_WebTesting','Review/negative'],
+  ['browserstack free trial','$270',4,'8.3%','ADDED','EUR_Search_Brand_Competitors','Pause keyword'],
+  ['browserstack free','$269',16,'20.5%','NONE','EUR_Search_Brand_Competitors','Add as negative'],
+  ['browserstack trial','$250',3,'13.0%','NONE','EUR_Search_Brand_Competitors','Add as negative'],
+  ['accelq','$242',39,'2.7%','ADDED','US_Search_CompetitiveReplacement','Evaluate / negative'],
+  ['saucelabs','$145',105,'5.1%','NONE','IN_Search_CompetitiveReplacement','Add as negative'],
+  ['testsigma','$144',56,'10.0%','ADDED','IN_Search_CompetitiveReplacement','Evaluate / pause'],
+  ['alternatives to browserstack','$134',71,'22.8%','NONE','AMER_Competitors_BrowserStack','Add as negative'],
+  ['katalon testing','$120',56,'18.5%','ADDED','US_Search_Brand_Exact','Pause keyword'],
+  ['katalon documentation','$118',39,'39.4%','NONE','APAC_NonBrand_QE','Add as negative'],
+];
+
+const wtBody = document.getElementById('wastedTableBody');
+wastedRows.forEach(r => {
+  const [term,spend,clicks,ctr,status,camp,action] = r;
+  const statusClass = status === 'ADDED' ? 'badge-fail' : 'badge-warn';
+  wtBody.innerHTML += `<tr>
+    <td class="bold">${term}</td>
+    <td class="num red bold">${spend}</td>
+    <td class="num">${clicks.toLocaleString()}</td>
+    <td class="num">${ctr}</td>
+    <td><span class="badge ${statusClass}">${status}</span></td>
+    <td style="font-size:12px;max-width:200px">${camp}</td>
+    <td><span class="badge badge-fail">${action}</span></td>
+  </tr>`;
+});
+
+const isRows = [
+  ['IN_Search_Brand_KatalonStudio_Exact',97.8,68.5,0,2.2,8.1,'pass'],
+  ['CEE_Search_Brand',98.1,96.5,0,1.9,207,'pass'],
+  ['CA_Search_Brand_Exact',86.9,66.1,6.5,6.6,334,'pass'],
+  ['IN_Search_Brand_Katalon_Exact',90.1,60.7,6.5,3.4,25,'pass'],
+  ['US_Search_Brand_Exact',83.7,31.7,0,16.3,76,'pass'],
+  ['IN_Search_Brand_KatalonStudio_Phrase',67.6,40.4,0,32.4,28,'warn'],
+  ['EMEA_Search_Brand',60.5,37.7,15.1,24.4,189,'warn'],
+  ['IN_Search_Brand_Katalon_Phrase',55.1,34.2,14.7,30.2,35,'warn'],
+  ['ID_Search_Brand',55.1,45.3,32.8,12.1,38,'warn'],
+  ['EUR_Search_Brand_02',51.6,33.0,21.2,27.1,157,'warn'],
+  ['PH_MY_Search_Brand',53.4,43.3,36.0,10.7,87,'warn'],
+  ['IN_Search_Acquisition_WebTesting_Exact',35.0,15.3,10.8,54.2,128,'fail'],
+  ['IN_Search_CompetitiveReplacement',31.8,null,28.7,39.5,221,'fail'],
+  ['APMEA_Acquisition_WebTesting_Exact',72.7,49.8,9.9,17.5,859,'warn'],
+  ['IN_Search_Competitors_BrowserStack',29.1,21.1,27.6,43.2,151,'fail'],
+  ['APMEA_Acquisition_WebTesting_Phrase',14.7,null,21.1,64.2,195,'fail'],
+  ['APAC_Search_API_2024',11.5,null,16.2,72.3,266,'fail'],
+  ['IN_Search_Acquisition_WebTesting_Phrase',10.0,null,4.8,88.4,103,'fail'],
+  ['IN_Search_Acquisition_API_Phrase',10.0,null,0,90.0,243,'fail'],
+  ['AMER_Search_Competitors_BrowserStack',10.0,null,45.2,46.2,'—','fail'],
+];
+
+const itBody = document.getElementById('isTableBody');
+isRows.forEach(r => {
+  const [camp,is,absTop,budgetLost,rankLost,cpa,status] = r;
+  const pct = is;
+  const color = pct >= 80 ? '#10b981' : pct >= 50 ? '#f59e0b' : '#ef4444';
+  const badge = status === 'pass' ? 'badge-pass' : status === 'warn' ? 'badge-warn' : 'badge-fail';
+  const label = status === 'pass' ? '✅ Strong' : status === 'warn' ? '⚠️ Partial' : '🔴 Low IS';
+  const cpaClass = typeof cpa === 'number' ? (cpa < 50 ? 'green' : cpa > 300 ? 'red' : '') : '';
+  itBody.innerHTML += `<tr>
+    <td style="font-size:12px;max-width:230px;word-break:break-all">${camp}</td>
+    <td class="num bold">${is}%</td>
+    <td>
+      <div class="bar-wrap">
+        <div class="bar-track"><div class="bar-fill" style="width:${is}%;background:${color}"></div></div>
+        <span style="font-size:11px;width:36px">${is}%</span>
+      </div>
+    </td>
+    <td class="num">${absTop !== null ? absTop+'%' : '—'}</td>
+    <td class="num ${budgetLost > 20 ? 'yellow' : ''}">${budgetLost}%</td>
+    <td class="num ${rankLost > 50 ? 'red' : rankLost > 20 ? 'yellow' : ''}">${rankLost}%</td>
+    <td class="num ${cpaClass}">${typeof cpa === 'number' ? '$'+cpa : cpa}</td>
+    <td><span class="badge ${badge}">${label}</span></td>
+  </tr>`;
+});
+</script>
+</body>
+</html>
